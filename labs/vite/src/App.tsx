@@ -1,4 +1,18 @@
-import { useEffect, useMemo, useReducer, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useMemo,
+  useReducer,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
+import {
+  cerrarSesion,
+  iniciarSesion,
+  registrarUsuario,
+  type Credenciales,
+  type Sesion,
+} from "../../../apps/web/lib/autenticacion";
 import { cargarJSON } from "../../../packages/dominio/cargar";
 import { equipoReducer } from "../../../packages/dominio/equipoReducer";
 import { filtrarHeroes } from "../../../packages/dominio/filtrar";
@@ -12,9 +26,37 @@ type CatalogoRespuesta = {
   lugares: Lugar[];
 };
 
-const API =
-  (import.meta.env.VITE_API_URL || "https://frontend-ucaldas-yanethm.fly.dev/api/nexo/v1")
-    .replace(/\/+$/, "") + "/catalogo";
+const API_BASE = (import.meta.env.VITE_API_URL || "https://frontend-ucaldas-yanethm.fly.dev/api/nexo/v1")
+  .replace(/\/+$/, "");
+const API = `${API_BASE}/catalogo`;
+const NEXO_API = (import.meta.env.VITE_NEXO_API || API_BASE.replace(/\/v1$/, "/v2"))
+  .replace(/\/+$/, "");
+
+function esSesion(valor: unknown): valor is Sesion {
+  if (
+    typeof valor !== "object" ||
+    valor === null ||
+    !("token" in valor) ||
+    !("expiraEn" in valor) ||
+    !("usuario" in valor)
+  ) {
+    return false;
+  }
+
+  const usuario = valor.usuario;
+  return (
+    typeof valor.token === "string" &&
+    typeof valor.expiraEn === "string" &&
+    typeof usuario === "object" &&
+    usuario !== null &&
+    "id" in usuario &&
+    "usuario" in usuario &&
+    "rol" in usuario &&
+    typeof usuario.id === "number" &&
+    typeof usuario.usuario === "string" &&
+    (usuario.rol === "operador" || usuario.rol === "coordinador")
+  );
+}
 
 export function App() {
   const [heroes, setHeroes] = useState<Heroe[]>([]);
@@ -24,6 +66,12 @@ export function App() {
   const [cargando, setCargando] = useState(true);
   const [intento, setIntento] = useState(0);
   const [misionActiva, setMisionActiva] = useState<number | null>(null);
+  const [sesion, setSesion] = useState<Sesion | null>(null);
+  const [modoAcceso, setModoAcceso] = useState<"login" | "registro" | null>(null);
+  const [alias, setAlias] = useState("");
+  const [clave, setClave] = useState("");
+  const [procesandoAcceso, setProcesandoAcceso] = useState(false);
+  const [errorAcceso, setErrorAcceso] = useState("");
   const [filtros, setFiltros] = useState(() => leerFiltros(window.location.search));
   const [idsEquipo, despachar] = useReducer(equipoReducer, []);
 
@@ -116,6 +164,50 @@ export function App() {
     );
   };
 
+  const enviarAcceso = async (evento: FormEvent<HTMLFormElement>) => {
+    evento.preventDefault();
+    if (!modoAcceso) return;
+
+    setProcesandoAcceso(true);
+    setErrorAcceso("");
+
+    try {
+      const credenciales: Credenciales = { usuario: alias.trim(), clave };
+      const respuesta = modoAcceso === "registro"
+        ? await registrarUsuario(credenciales, NEXO_API)
+        : await iniciarSesion(credenciales, NEXO_API);
+
+      if (!esSesion(respuesta)) {
+        throw new Error("La API no devolvió una sesión válida. Intenta de nuevo.");
+      }
+
+      setSesion(respuesta);
+      setClave("");
+      setModoAcceso(null);
+    } catch (errorPeticion: unknown) {
+      setErrorAcceso(errorPeticion instanceof Error ? errorPeticion.message : String(errorPeticion));
+    } finally {
+      setProcesandoAcceso(false);
+    }
+  };
+
+  const salir = async () => {
+    if (!sesion) return;
+
+    setProcesandoAcceso(true);
+    setErrorAcceso("");
+
+    try {
+      await cerrarSesion(sesion.token, NEXO_API);
+      setSesion(null);
+    } catch (errorPeticion: unknown) {
+      setErrorAcceso(errorPeticion instanceof Error ? errorPeticion.message : String(errorPeticion));
+      setModoAcceso("login");
+    } finally {
+      setProcesandoAcceso(false);
+    }
+  };
+
   return (
     <>
       <header className="site-header">
@@ -129,7 +221,99 @@ export function App() {
           <a href="#catalogo">El reto <span aria-hidden="true">↗</span></a>
         </nav>
         <span className="estado-red"><i aria-hidden="true" /> Central en línea</span>
+        {sesion ? (
+          <div className="sesion-cabecera">
+            <span>{sesion.usuario.usuario}<small>{sesion.usuario.rol}</small></span>
+            <button type="button" onClick={salir} disabled={procesandoAcceso}>
+              {procesandoAcceso ? "Saliendo…" : "Salir"}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="boton-entrar"
+            onClick={() => {
+              setModoAcceso("login");
+              setErrorAcceso("");
+            }}
+          >
+            Ingresar
+          </button>
+        )}
       </header>
+
+      {modoAcceso && (
+        <section className="panel-acceso" aria-labelledby="titulo-acceso">
+          <div className="encabezado-acceso">
+            <div>
+              <p className="kicker">Acceso a NEXO</p>
+              <h2 id="titulo-acceso">
+                {modoAcceso === "registro" ? "Crear cuenta" : "Iniciar sesión"}
+              </h2>
+            </div>
+            <button
+              type="button"
+              className="cerrar-acceso"
+              onClick={() => setModoAcceso(null)}
+              disabled={procesandoAcceso}
+              aria-label="Cerrar formulario de acceso"
+            >
+              ×
+            </button>
+          </div>
+          <form className="formulario-acceso" onSubmit={enviarAcceso}>
+            <label>
+              Alias
+              <input
+                type="text"
+                name="usuario"
+                autoComplete="username"
+                value={alias}
+                onChange={(evento) => setAlias(evento.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Clave
+              <input
+                type="password"
+                name="clave"
+                autoComplete={modoAcceso === "registro" ? "new-password" : "current-password"}
+                value={clave}
+                onChange={(evento) => setClave(evento.target.value)}
+                required
+              />
+            </label>
+            {errorAcceso && <p className="error-acceso" role="alert">{errorAcceso}</p>}
+            <button type="submit" className="boton-primario" disabled={procesandoAcceso}>
+              {procesandoAcceso
+                ? "Conectando…"
+                : modoAcceso === "registro"
+                  ? "Crear cuenta"
+                  : "Ingresar"}
+            </button>
+          </form>
+          <p className="cambiar-acceso">
+            {modoAcceso === "registro" ? "¿Ya tienes cuenta?" : "¿Primera vez en NEXO?"}
+            <button
+              type="button"
+              disabled={procesandoAcceso}
+              onClick={() => {
+                setModoAcceso(modoAcceso === "registro" ? "login" : "registro");
+                setErrorAcceso("");
+              }}
+            >
+              {modoAcceso === "registro" ? "Inicia sesión" : "Crear cuenta"}
+            </button>
+          </p>
+          {modoAcceso === "registro" && (
+            <p className="nota-registro">
+              La cuenta se crea como operador. La coordinación se habilita manualmente; escribir
+              «coordinador» en el alias no cambia los permisos.
+            </p>
+          )}
+        </section>
+      )}
 
       <main>
         <section className="hero" id="inicio" aria-labelledby="titulo-portada">

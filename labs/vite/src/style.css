@@ -129,6 +129,157 @@ select:focus-visible {
   box-shadow: 0 0 12px #c9ee85;
 }
 
+.boton-entrar,
+.sesion-cabecera button {
+  padding: 8px 12px;
+  border: 1px solid #6d897a;
+  border-radius: 4px;
+  background: transparent;
+  color: #eef5ec;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.boton-entrar:hover,
+.sesion-cabecera button:hover {
+  border-color: #c9ee85;
+  color: #c9ee85;
+}
+
+.sesion-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sesion-cabecera > span {
+  display: grid;
+  color: #eef5ec;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.sesion-cabecera small {
+  margin-top: 3px;
+  color: #a4b5b3;
+  font-size: 9px;
+  font-weight: 400;
+  text-transform: capitalize;
+}
+
+.sesion-cabecera button:disabled,
+.formulario-acceso button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.panel-acceso {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto 24px;
+  padding: 22px 26px;
+  border: 1px solid #415755;
+  border-radius: 8px;
+  background: #122224;
+}
+
+.encabezado-acceso {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.encabezado-acceso .kicker {
+  margin-bottom: 6px;
+}
+
+.encabezado-acceso h2 {
+  margin: 0;
+  font: 600 25px/1.1 "Space Grotesk", sans-serif;
+}
+
+.cerrar-acceso {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #415755;
+  border-radius: 50%;
+  background: transparent;
+  color: #eef5ec;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.formulario-acceso {
+  display: grid;
+  max-width: 760px;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.formulario-acceso label {
+  display: grid;
+  gap: 6px;
+  color: #c0d0c6;
+  font-size: 11px;
+}
+
+.formulario-acceso input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #415755;
+  border-radius: 4px;
+  background: #0c181a;
+  color: #eef5ec;
+  font: inherit;
+}
+
+.formulario-acceso .boton-primario {
+  min-height: 40px;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.cambiar-acceso,
+.nota-registro,
+.error-acceso {
+  margin: 12px 0 0;
+  font-size: 11px;
+}
+
+.cambiar-acceso {
+  color: #a4b5b3;
+}
+
+.cambiar-acceso button {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #c9ee85;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.nota-registro {
+  max-width: 680px;
+  color: #a4b5b3;
+}
+
+.error-acceso {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #ffb5a9;
+}
+
 main {
   width: min(1120px, calc(100% - 48px));
   margin: 0 auto;
@@ -735,6 +886,16 @@ main {
     display: none;
   }
 
+  .sesion-cabecera {
+    gap: 7px;
+  }
+
+  .sesion-cabecera > span {
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   main {
     width: min(100% - 32px, 1120px);
   }
@@ -788,6 +949,24 @@ main {
     justify-content: space-between;
     order: 1;
     font-size: 11px;
+  }
+
+  .panel-acceso {
+    width: calc(100% - 32px);
+    padding: 18px;
+  }
+
+  .formulario-acceso {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .formulario-acceso .boton-primario {
+    width: 100%;
+  }
+
+  .error-acceso {
+    grid-column: auto;
   }
 
   .hero {
