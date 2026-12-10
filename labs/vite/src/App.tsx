@@ -13,6 +13,7 @@ import {
   type Credenciales,
   type Sesion,
 } from "../../../apps/web/lib/autenticacion";
+import { crearMision, type NuevaMision } from "../../../apps/web/lib/operaciones";
 import { cargarJSON } from "../../../packages/dominio/cargar";
 import { equipoReducer } from "../../../packages/dominio/equipoReducer";
 import { filtrarHeroes } from "../../../packages/dominio/filtrar";
@@ -58,6 +59,38 @@ function esSesion(valor: unknown): valor is Sesion {
   );
 }
 
+function esMision(valor: unknown): valor is Mision {
+  if (
+    typeof valor !== "object" ||
+    valor === null ||
+    !("id" in valor) ||
+    !("nombre" in valor) ||
+    !("lugarId" in valor) ||
+    !("presupuesto" in valor) ||
+    !("objetivo" in valor) ||
+    !("rolesRequeridos" in valor)
+  ) {
+    return false;
+  }
+
+  return (
+    typeof valor.id === "number" &&
+    typeof valor.nombre === "string" &&
+    typeof valor.lugarId === "number" &&
+    typeof valor.presupuesto === "number" &&
+    typeof valor.objetivo === "number" &&
+    Array.isArray(valor.rolesRequeridos) &&
+    valor.rolesRequeridos.every((rol) => typeof rol === "string")
+  );
+}
+
+function estadoHttp(error: unknown): number | undefined {
+  if (typeof error === "object" && error !== null && "status" in error) {
+    return typeof error.status === "number" ? error.status : undefined;
+  }
+  return undefined;
+}
+
 export function App() {
   const [heroes, setHeroes] = useState<Heroe[]>([]);
   const [misiones, setMisiones] = useState<Mision[]>([]);
@@ -72,6 +105,14 @@ export function App() {
   const [clave, setClave] = useState("");
   const [procesandoAcceso, setProcesandoAcceso] = useState(false);
   const [errorAcceso, setErrorAcceso] = useState("");
+  const [nombreMisionNueva, setNombreMisionNueva] = useState("");
+  const [lugarMisionNueva, setLugarMisionNueva] = useState("");
+  const [presupuestoMisionNuevo, setPresupuestoMisionNuevo] = useState("");
+  const [objetivoMisionNuevo, setObjetivoMisionNuevo] = useState("");
+  const [rolesMisionNuevos, setRolesMisionNuevos] = useState<string[]>([]);
+  const [procesandoCreacion, setProcesandoCreacion] = useState(false);
+  const [errorCreacion, setErrorCreacion] = useState("");
+  const [mensajeCreacion, setMensajeCreacion] = useState("");
   const [filtros, setFiltros] = useState(() => leerFiltros(window.location.search));
   const [idsEquipo, despachar] = useReducer(equipoReducer, []);
 
@@ -208,6 +249,92 @@ export function App() {
     }
   };
 
+  const alternarRolMision = (rol: string) => {
+    setRolesMisionNuevos((actuales) =>
+      actuales.includes(rol)
+        ? actuales.filter((elemento) => elemento !== rol)
+        : [...actuales, rol],
+    );
+    setErrorCreacion("");
+  };
+
+  const enviarMision = async (evento: FormEvent<HTMLFormElement>) => {
+    evento.preventDefault();
+    setErrorCreacion("");
+    setMensajeCreacion("");
+
+    if (!sesion || sesion.usuario.rol !== "coordinador") {
+      setErrorCreacion("Solo una cuenta coordinadora puede crear misiones.");
+      return;
+    }
+
+    const lugarId = Number(lugarMisionNueva);
+    const presupuesto = Number(presupuestoMisionNuevo);
+    const objetivo = Number(objetivoMisionNuevo);
+
+    if (
+      !nombreMisionNueva.trim() ||
+      !lugares.some((lugar) => lugar.id === lugarId) ||
+      !Number.isInteger(presupuesto) ||
+      presupuesto < 1 ||
+      presupuesto > 1000 ||
+      !Number.isInteger(objetivo) ||
+      objetivo < 1 ||
+      objetivo > 400 ||
+      rolesMisionNuevos.length === 0
+    ) {
+      setErrorCreacion("Completa los campos y selecciona al menos un rol requerido.");
+      return;
+    }
+
+    const datos: NuevaMision = {
+      nombre: nombreMisionNueva.trim(),
+      lugarId,
+      presupuesto,
+      objetivo,
+      rolesRequeridos: rolesMisionNuevos,
+    };
+
+    setProcesandoCreacion(true);
+
+    try {
+      const respuesta = await crearMision(sesion.token, datos, NEXO_API);
+      const creada = esMision(respuesta)
+        ? respuesta
+        : typeof respuesta === "object" &&
+            respuesta !== null &&
+            "mision" in respuesta &&
+            esMision(respuesta.mision)
+          ? respuesta.mision
+          : null;
+
+      if (creada) {
+        setMisiones((actuales) =>
+          actuales.some((mision) => mision.id === creada.id)
+            ? actuales.map((mision) => mision.id === creada.id ? creada : mision)
+            : [...actuales, creada],
+        );
+      }
+
+      setMensajeCreacion(`Misión «${datos.nombre}» creada correctamente.`);
+      setNombreMisionNueva("");
+      setLugarMisionNueva("");
+      setPresupuestoMisionNuevo("");
+      setObjetivoMisionNuevo("");
+      setRolesMisionNuevos([]);
+    } catch (errorPeticion: unknown) {
+      setErrorCreacion(
+        estadoHttp(errorPeticion) === 403
+          ? "Acceso denegado: el servidor requiere el rol coordinador para crear misiones."
+          : errorPeticion instanceof Error
+            ? errorPeticion.message
+            : String(errorPeticion),
+      );
+    } finally {
+      setProcesandoCreacion(false);
+    }
+  };
+
   return (
     <>
       <header className="site-header">
@@ -219,6 +346,7 @@ export function App() {
           <a className="nav-campana" href="#misiones">Campaña</a>
           <a href="#equipo">Sala de mando <span className="contador-equipo">{equipo.length}</span></a>
           <a href="#catalogo">El reto <span aria-hidden="true">↗</span></a>
+          {sesion?.usuario.rol === "coordinador" && <a href="#crear-mision">Nueva misión</a>}
         </nav>
         <span className="estado-red"><i aria-hidden="true" /> Central en línea</span>
         {sesion ? (
@@ -312,6 +440,93 @@ export function App() {
               «coordinador» en el alias no cambia los permisos.
             </p>
           )}
+        </section>
+      )}
+
+      {sesion?.usuario.rol === "coordinador" && (
+        <section className="panel-coordinacion" id="crear-mision" aria-labelledby="titulo-crear-mision">
+          <div className="encabezado-coordinacion">
+            <div>
+              <p className="kicker">Acceso de coordinación</p>
+              <h2 id="titulo-crear-mision">Publicar misión</h2>
+            </div>
+            <p>Define el objetivo y los requisitos de la operación.</p>
+          </div>
+          <form className="formulario-mision" onSubmit={enviarMision}>
+            <label>
+              Nombre de la misión
+              <input
+                type="text"
+                value={nombreMisionNueva}
+                onChange={(evento) => setNombreMisionNueva(evento.target.value)}
+                required
+                maxLength={120}
+              />
+            </label>
+            <label>
+              Lugar
+              <select
+                value={lugarMisionNueva}
+                onChange={(evento) => setLugarMisionNueva(evento.target.value)}
+                required
+              >
+                <option value="">Selecciona un lugar</option>
+                {lugares.map((lugar) => (
+                  <option value={lugar.id} key={lugar.id}>{lugar.nombre}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Presupuesto (1–1000)
+              <input
+                type="number"
+                min={1}
+                max={1000}
+                step={1}
+                value={presupuestoMisionNuevo}
+                onChange={(evento) => setPresupuestoMisionNuevo(evento.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Objetivo (1–400)
+              <input
+                type="number"
+                min={1}
+                max={400}
+                step={1}
+                value={objetivoMisionNuevo}
+                onChange={(evento) => setObjetivoMisionNuevo(evento.target.value)}
+                required
+              />
+            </label>
+            <fieldset className="roles-nueva-mision">
+              <legend>Roles requeridos</legend>
+              {roles.length === 0 ? (
+                <span>Los roles no están disponibles.</span>
+              ) : (
+                roles.map((rol) => (
+                  <label key={rol}>
+                    <input
+                      type="checkbox"
+                      checked={rolesMisionNuevos.includes(rol)}
+                      onChange={() => alternarRolMision(rol)}
+                    />
+                    {rol}
+                  </label>
+                ))
+              )}
+            </fieldset>
+            {errorCreacion && <p className="error-creacion" role="alert">{errorCreacion}</p>}
+            {mensajeCreacion && <p className="exito-creacion" role="status">{mensajeCreacion}</p>}
+            <button
+              type="submit"
+              className="boton-primario"
+              disabled={procesandoCreacion || cargando || Boolean(error) || lugares.length === 0 || roles.length === 0}
+            >
+              {procesandoCreacion ? "Publicando…" : "Crear misión"}
+            </button>
+          </form>
         </section>
       )}
 

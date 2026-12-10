@@ -175,6 +175,121 @@ select:focus-visible {
   opacity: 0.65;
 }
 
+.panel-coordinacion {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto 24px;
+  padding: 22px 26px;
+  border: 1px solid #6d897a;
+  border-radius: 8px;
+  background: #142426;
+}
+
+.encabezado-coordinacion {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.encabezado-coordinacion .kicker {
+  margin-bottom: 6px;
+}
+
+.encabezado-coordinacion h2 {
+  margin: 0;
+  font: 600 25px/1.1 "Space Grotesk", sans-serif;
+}
+
+.encabezado-coordinacion > p {
+  margin: 0;
+  color: #a4b5b3;
+  font-size: 11px;
+}
+
+.formulario-mision {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.formulario-mision > label {
+  display: grid;
+  gap: 6px;
+  color: #c0d0c6;
+  font-size: 11px;
+}
+
+.formulario-mision input:not([type="checkbox"]),
+.formulario-mision select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #415755;
+  border-radius: 4px;
+  background: #0c181a;
+  color: #eef5ec;
+  font: inherit;
+}
+
+.roles-nueva-mision {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #415755;
+  border-radius: 4px;
+}
+
+.roles-nueva-mision legend {
+  padding: 0 5px;
+  color: #c0d0c6;
+  font-size: 11px;
+}
+
+.roles-nueva-mision label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #eef5ec;
+  font-size: 11px;
+}
+
+.roles-nueva-mision input {
+  accent-color: #c9ee85;
+}
+
+.error-creacion,
+.exito-creacion {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11px;
+}
+
+.error-creacion {
+  color: #ffb5a9;
+}
+
+.exito-creacion {
+  color: #c9ee85;
+}
+
+.formulario-mision > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.formulario-mision > button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .panel-acceso {
   width: min(1120px, calc(100% - 48px));
   margin: 0 auto 24px;
@@ -896,6 +1011,20 @@ main {
     text-overflow: ellipsis;
   }
 
+  .panel-coordinacion {
+    width: min(100% - 32px, 1120px);
+    padding: 18px;
+  }
+
+  .encabezado-coordinacion {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .formulario-mision {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   main {
     width: min(100% - 32px, 1120px);
   }
@@ -954,6 +1083,10 @@ main {
   .panel-acceso {
     width: calc(100% - 32px);
     padding: 18px;
+  }
+
+  .formulario-mision {
+    grid-template-columns: 1fr;
   }
 
   .formulario-acceso {
