@@ -1,4 +1,14 @@
 export type Credenciales = { usuario: string; clave: string };
+export type UsuarioSesion = {
+  id: number;
+  usuario: string;
+  rol: "operador" | "coordinador";
+};
+export type Sesion = {
+  token: string;
+  expiraEn: string;
+  usuario: UsuarioSesion;
+};
 
 const BASE = "/api/nexo/v2";
 
@@ -9,7 +19,8 @@ async function consultar(
     token?: string;
     datos?: unknown;
     sinCuerpo?: boolean;
-  } = {}
+  } = {},
+  base = BASE,
 ) {
   const headers: Record<string, string> = {};
 
@@ -29,7 +40,7 @@ async function consultar(
 
   let respuesta: Response;
   try {
-    respuesta = await fetch(`${BASE}${ruta}`, init);
+    respuesta = await fetch(`${base.replace(/\/+$/, "")}${ruta}`, init);
   } catch (error) {
     throw error instanceof Error ? error : new Error(String(error));
   }
@@ -68,31 +79,31 @@ async function consultar(
   return await respuesta.json();
 }
 
-export async function registrarUsuario(datos: Credenciales) {
+export async function registrarUsuario(datos: Credenciales, base = BASE) {
   return consultar("/auth/registro", {
     metodo: "POST",
     datos,
-  });
+  }, base);
 }
 
-export async function iniciarSesion(datos: Credenciales) {
+export async function iniciarSesion(datos: Credenciales, base = BASE) {
   return consultar("/auth/login", {
     metodo: "POST",
     datos,
-  });
+  }, base);
 }
 
-export async function obtenerUsuarioActual(token: string) {
+export async function obtenerUsuarioActual(token: string, base = BASE) {
   return consultar("/auth/me", {
     metodo: "GET",
     token,
-  });
+  }, base);
 }
 
-export async function cerrarSesion(token: string) {
+export async function cerrarSesion(token: string, base = BASE) {
   return consultar("/auth/logout", {
     metodo: "POST",
     token,
     sinCuerpo: true,
-  });
+  }, base);
 }

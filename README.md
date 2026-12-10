@@ -42,7 +42,7 @@ No crees apps/web ni labs/signals con plantillas antes de ejecutar sus generador
 
 ## API v1 y v2
 
-El laboratorio Vite (pasos 1 a 14) usa el catálogo v1, de solo lectura, con VITE_API_URL en .env. La app Next.js (paso 15 en adelante) usa la v2, con sesión, equipos, asignaciones y GraphQL, configurada con NEXT_PUBLIC_NEXO_API en apps/web/.env.local. Los héroes son los mismos en las dos.
+El laboratorio Vite usa el catálogo v1 de solo lectura con VITE_API_URL y registro/inicio de sesión contra la API v2 con VITE_NEXO_API. La sesión queda solo en memoria. El primer registro crea un operador; la docente habilita el rol coordinador por separado y el alias no asigna permisos. La app Next.js usa la v2 para sesión, equipos, asignaciones y GraphQL, configurada con NEXT_PUBLIC_NEXO_API en apps/web/.env.local. Los héroes son los mismos en las dos.
 
 ## Cuenta coordinadora
 
