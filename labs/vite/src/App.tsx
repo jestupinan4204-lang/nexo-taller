@@ -89,19 +89,18 @@ export function App() {
   const misionSeleccionada = misiones.find((mision) => mision.id === misionActiva);
   const lugarInicial = lugares.find((lugar) => lugar.id === primeraMision?.lugarId);
 
-  const estiloRetrato = (heroe: Heroe): CSSProperties => ({
-    backgroundImage: `url(${heroe.arte?.retrato})`,
-    backgroundSize: `${(heroe.arte?.columnas ?? 1) * 100}% ${(heroe.arte?.filas ?? 1) * 100}%`,
-    backgroundPosition: `${
-      heroe.arte && heroe.arte.columnas > 1
-        ? (heroe.arte.columna / (heroe.arte.columnas - 1)) * 100
-        : 0
-    }% ${
-      heroe.arte && heroe.arte.filas > 1
-        ? (heroe.arte.fila / (heroe.arte.filas - 1)) * 100
-        : 0
-    }%`,
-  });
+  const estiloRetrato = (heroe: Heroe, cuerpoCompleto = false): CSSProperties => {
+    const arte = heroe.arte;
+    if (!arte) return {};
+
+    return {
+      backgroundImage: `url(${cuerpoCompleto ? arte.cuerpoCompleto ?? arte.retrato : arte.retrato})`,
+      backgroundSize: `${arte.columnas * 100}% ${arte.filas * 100}%`,
+      backgroundPosition: `${
+        arte.columnas > 1 ? (arte.columna / (arte.columnas - 1)) * 100 : 0
+      }% ${arte.filas > 1 ? (arte.fila / (arte.filas - 1)) * 100 : 0}%`,
+    };
+  };
 
   const prepararMision = (id: number) => {
     setMisionActiva(id);
@@ -206,6 +205,9 @@ export function App() {
             <div className="misiones">
               {misiones.map((mision) => {
                 const lugar = lugares.find((elemento) => elemento.id === mision.lugarId);
+                const agentesRequeridos = mision.rolesRequeridos
+                  .map((rol) => heroes.find((heroe) => heroe.rol === rol))
+                  .filter((heroe): heroe is Heroe => heroe !== undefined && heroe.arte !== undefined);
                 const seleccionada = mision.id === misionActiva;
                 return (
                   <article
@@ -213,6 +215,17 @@ export function App() {
                     key={mision.id}
                   >
                     <div className="escena-mision">
+                      <div className="agentes-mision">
+                        {agentesRequeridos.map((heroe) => (
+                          <div
+                            className="agente-mision"
+                            key={heroe.id}
+                            role="img"
+                            aria-label={heroe.nombre}
+                            style={estiloRetrato(heroe, true)}
+                          />
+                        ))}
+                      </div>
                       <span className="etiqueta-riesgo">
                         {mision.riesgo && `Riesgo ${mision.riesgo}`}
                       </span>
