@@ -408,8 +408,8 @@ main {
   align-items: center;
   isolation: isolate;
   background:
-    linear-gradient(90deg, #0b2022 0%, rgba(11, 32, 34, 0.96) 24%, rgba(11, 32, 34, 0.48) 56%, rgba(11, 32, 34, 0.08) 100%),
-    radial-gradient(ellipse at 70% 42%, #466454 0%, #1c3e3d 30%, #102526 70%);
+    linear-gradient(90deg, rgba(7, 24, 27, 0.94) 0%, rgba(7, 24, 27, 0.78) 26%, rgba(7, 24, 27, 0.18) 58%, rgba(7, 24, 27, 0.08) 100%),
+    url("../../../packages/Assets/guardianes.png") 72% 28% / cover no-repeat;
 }
 
 .hero::before {
@@ -489,11 +489,7 @@ main {
 }
 
 .hero-arte {
-  position: absolute;
-  z-index: 1;
-  overflow: hidden;
-  inset: 0 0 0 37%;
-  mask-image: linear-gradient(90deg, transparent, #000 19%);
+  display: none;
 }
 
 .hero-arte::after {
@@ -603,16 +599,12 @@ main {
   justify-content: space-between;
   padding: 12px;
   background:
-    radial-gradient(ellipse at 78% 15%, rgba(210, 181, 111, 0.6), transparent 20%),
-    linear-gradient(150deg, #173437 0%, #24504c 42%, #193332 75%, #112426 100%);
+    linear-gradient(180deg, rgba(8, 23, 25, 0.08), rgba(8, 23, 25, 0.82)),
+    url("../../../packages/Assets/ciudad_misiones.png") center 58% / cover no-repeat;
 }
 
 .agentes-mision {
-  position: absolute;
-  z-index: 1;
-  overflow: hidden;
-  inset: 0;
-  pointer-events: none;
+  display: none;
 }
 
 .agente-mision {
@@ -1007,9 +999,8 @@ main {
   min-height: 460px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 72% 22%, rgba(210, 181, 111, 0.45), transparent 20%),
-    linear-gradient(145deg, rgba(20, 55, 54, 0.25), rgba(8, 24, 26, 0.9)),
-    repeating-linear-gradient(90deg, #163437 0 8%, #1d4140 8% 12%, #102829 12% 19%);
+    linear-gradient(90deg, rgba(7, 23, 25, 0.92) 0%, rgba(7, 23, 25, 0.58) 42%, rgba(7, 23, 25, 0.12) 72%),
+    url("../../../packages/Assets/ciudad_misiones.png") center / cover no-repeat;
 }
 
 .briefing-escena::before {
@@ -1048,10 +1039,7 @@ main {
 }
 
 .briefing-agentes {
-  position: absolute;
-  z-index: 3;
-  inset: 0 0 0 36%;
-  mask-image: linear-gradient(90deg, transparent, #000 18%);
+  display: none;
 }
 
 .briefing-agente {
