@@ -1,10 +1,19 @@
 const BASE = "/api/nexo/v2";
 
+export type NuevaMision = {
+  nombre: string;
+  lugarId: number;
+  presupuesto: number;
+  objetivo: number;
+  rolesRequeridos: string[];
+};
+
 async function consultar(
   ruta: string,
   token: string,
   metodo = "GET",
-  datos?: Record<string, unknown>
+  datos?: Record<string, unknown>,
+  base = BASE,
 ) {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
@@ -22,7 +31,7 @@ async function consultar(
 
   let respuesta: Response;
   try {
-    respuesta = await fetch(`${BASE}${ruta}`, init);
+    respuesta = await fetch(`${base.replace(/\/+$/, "")}${ruta}`, init);
   } catch (error) {
     throw error instanceof Error ? error : new Error(String(error));
   }
@@ -71,6 +80,10 @@ export async function obtenerEquipo(token: string, id: number) {
 
 export async function crearEquipo(token: string, datos: Record<string, unknown>) {
   return consultar("/equipos", token, "POST", datos);
+}
+
+export async function crearMision(token: string, datos: NuevaMision, base = BASE) {
+  return consultar("/misiones", token, "POST", datos, base);
 }
 
 export async function reemplazarEquipo(
