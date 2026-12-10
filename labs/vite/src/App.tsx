@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useReducer, useState } from "react";
+import { useEffect, useMemo, useReducer, useState, type CSSProperties } from "react";
 import { cargarJSON } from "../../../packages/dominio/cargar";
 import { equipoReducer } from "../../../packages/dominio/equipoReducer";
 import { filtrarHeroes } from "../../../packages/dominio/filtrar";
 import { crearParametros, leerFiltros } from "../../../packages/dominio/filtros";
 import { resumirEquipo } from "../../../packages/dominio/resumir";
-import type { Heroe } from "../../../packages/dominio/tipos";
+import type { Heroe, Lugar, Mision } from "../../../packages/dominio/tipos";
 
 type CatalogoRespuesta = {
   heroes: Heroe[];
+  misiones: Mision[];
+  lugares: Lugar[];
 };
 
 const API =
@@ -16,9 +18,12 @@ const API =
 
 export function App() {
   const [heroes, setHeroes] = useState<Heroe[]>([]);
+  const [misiones, setMisiones] = useState<Mision[]>([]);
+  const [lugares, setLugares] = useState<Lugar[]>([]);
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
   const [intento, setIntento] = useState(0);
+  const [misionActiva, setMisionActiva] = useState<number | null>(null);
   const [filtros, setFiltros] = useState(() => leerFiltros(window.location.search));
   const [idsEquipo, despachar] = useReducer(equipoReducer, []);
 
@@ -29,10 +34,16 @@ export function App() {
 
     cargarJSON<CatalogoRespuesta>(API, controller.signal)
       .then((datos) => {
-        if (!Array.isArray(datos.heroes)) {
-          throw new Error("Catálogo inválido");
+        if (
+          !Array.isArray(datos.heroes) ||
+          !Array.isArray(datos.misiones) ||
+          !Array.isArray(datos.lugares)
+        ) {
+          throw new Error("La respuesta del catálogo no contiene héroes, misiones y lugares válidos.");
         }
         setHeroes(datos.heroes);
+        setMisiones(datos.misiones);
+        setLugares(datos.lugares);
       })
       .catch((errorCarga: unknown) => {
         if (!controller.signal.aborted) {
@@ -74,6 +85,27 @@ export function App() {
     () => Array.from(new Set(heroes.map((heroe) => heroe.rol))).sort(),
     [heroes],
   );
+  const primeraMision = misiones[0];
+  const misionSeleccionada = misiones.find((mision) => mision.id === misionActiva);
+  const lugarInicial = lugares.find((lugar) => lugar.id === primeraMision?.lugarId);
+
+  const estiloRetrato = (heroe: Heroe, cuerpoCompleto = false): CSSProperties => {
+    const arte = heroe.arte;
+    if (!arte) return {};
+
+    return {
+      backgroundImage: `url(${cuerpoCompleto ? arte.cuerpoCompleto ?? arte.retrato : arte.retrato})`,
+      backgroundSize: `${arte.columnas * 100}% ${arte.filas * 100}%`,
+      backgroundPosition: `${
+        arte.columnas > 1 ? (arte.columna / (arte.columnas - 1)) * 100 : 0
+      }% ${arte.filas > 1 ? (arte.fila / (arte.filas - 1)) * 100 : 0}%`,
+    };
+  };
+
+  const prepararMision = (id: number) => {
+    setMisionActiva(id);
+    document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   const alternarReclutamiento = (heroe: Heroe) => {
     const estaReclutado = idsEquipo.includes(heroe.id);
@@ -85,137 +117,285 @@ export function App() {
   };
 
   return (
-    <main>
-      <header>
-        <p>RETO 04 / MI LABORATORIO</p>
-        <h1>NEXO</h1>
-        <p>Explora el catálogo y forma un equipo de hasta cuatro héroes.</p>
+    <>
+      <header className="site-header">
+        <a className="marca" href="#inicio" aria-label="NEXO, inicio">
+          <strong>NEXO</strong>
+          <span>OPERATIONS NETWORK</span>
+        </a>
+        <nav aria-label="Navegación principal">
+          <a className="nav-campana" href="#misiones">Campaña</a>
+          <a href="#equipo">Sala de mando <span className="contador-equipo">{equipo.length}</span></a>
+          <a href="#catalogo">El reto <span aria-hidden="true">↗</span></a>
+        </nav>
+        <span className="estado-red"><i aria-hidden="true" /> Central en línea</span>
       </header>
 
-      <section aria-labelledby="catalogo-titulo">
-        <div className="encabezado-catalogo">
-          <div>
-            <h2 id="catalogo-titulo">Catálogo</h2>
-            {!cargando && !error && (
-              <p>{heroesFiltrados.length} de {heroes.length} héroes</p>
-            )}
+      <main>
+        <section className="hero" id="inicio" aria-labelledby="titulo-portada">
+          <div className="hero-copy">
+            <p className="kicker">
+              Ciudad Nexo{lugarInicial ? ` / ${lugarInicial.nombre}` : ""}
+            </p>
+            <h1 id="titulo-portada">
+              El mañana
+              <br />
+              necesita
+              <br />
+              <span>un equipo.</span>
+            </h1>
+            <p className="hero-descripcion">
+              Elige a quienes harán la diferencia.
+              <br />
+              Forma tu escuadrón. Protege la ciudad.
+            </p>
+            <a className="boton-primario" href="#misiones">
+              Elegir una misión <span aria-hidden="true">↗</span>
+            </a>
+            <div className="hero-meta">
+              <span>
+                {primeraMision
+                  ? `${String(primeraMision.id).padStart(2, "0")} / ${primeraMision.nombre}`
+                  : "Operaciones activas"}
+              </span>
+              <span>
+                {heroes.length} agentes · {misiones.length} misiones
+              </span>
+            </div>
           </div>
-          <div className="filtros" aria-label="Filtros del catálogo">
-            <label>
-              Buscar por nombre
-              <input
-                type="search"
-                value={filtros.nombre}
-                onChange={(event) =>
-                  setFiltros((actuales) => ({ ...actuales, nombre: event.target.value }))
-                }
-                placeholder="Ej. Aurora"
+          <div className="hero-arte" aria-label="Agentes de NEXO">
+            {heroes.slice(0, 3).map((heroe, index) => (
+              <div
+                className={`agente agente-${index + 1}`}
+                key={heroe.id}
+                role="img"
+                aria-label={heroe.nombre}
+                style={estiloRetrato(heroe)}
               />
-            </label>
-            <label>
-              Rol
-              <select
-                value={filtros.rol}
-                onChange={(event) =>
-                  setFiltros((actuales) => ({ ...actuales, rol: event.target.value }))
-                }
-              >
-                <option value="">Todos los roles</option>
-                {roles.map((rol) => <option key={rol} value={rol}>{rol}</option>)}
-              </select>
-            </label>
+            ))}
           </div>
-        </div>
+          <span className="hero-indice">NEXO / OPERACIONES DE CAMPO</span>
+        </section>
 
-        {cargando ? (
-          <p role="status">Buscando héroes…</p>
-        ) : error ? (
-          <div role="alert">
-            <p>{error}</p>
-            <button onClick={() => setIntento((numero) => numero + 1)}>Reintentar</button>
+        <section className="seccion-misiones" id="misiones" aria-labelledby="misiones-titulo">
+          <div className="encabezado-seccion">
+            <div>
+              <p className="kicker">01 / El objetivo</p>
+              <h2 id="misiones-titulo">La ciudad no espera.</h2>
+            </div>
+            <p className="seccion-ayuda">
+              Conoce el objetivo y sus condiciones.
+              <br />
+              Abre una misión antes de reunir a tu equipo.
+            </p>
           </div>
-        ) : heroesFiltrados.length === 0 ? (
-          <p>No hay héroes que coincidan con esos filtros.</p>
-        ) : (
-          <div className="catalogo">
-            {heroesFiltrados.map((heroe) => {
-              const estaReclutado = idsEquipo.includes(heroe.id);
-              return (
-                <article key={heroe.id}>
-                  {heroe.arte && (
-                    <div
-                      className="retrato"
-                      role="img"
-                      aria-label={heroe.nombre}
-                      style={{
-                        backgroundImage: `url(${heroe.arte.retrato})`,
-                        backgroundSize: `${heroe.arte.columnas * 100}% ${heroe.arte.filas * 100}%`,
-                        backgroundPosition: `${
-                          heroe.arte.columnas > 1
-                            ? (heroe.arte.columna / (heroe.arte.columnas - 1)) * 100
-                            : 0
-                        }% ${
-                          heroe.arte.filas > 1
-                            ? (heroe.arte.fila / (heroe.arte.filas - 1)) * 100
-                            : 0
-                        }%`,
-                      }}
-                    />
-                  )}
-                  <div className="ficha">
-                    <small>{heroe.rol}</small>
-                    <h3>{heroe.nombre}</h3>
-                    <p>{heroe.coste} créditos</p>
+
+          {cargando ? (
+            <p className="mensaje-estado" role="status">Recibiendo misiones…</p>
+          ) : error ? (
+            <div className="mensaje-error" role="alert">
+              <p>{error}</p>
+              <button type="button" onClick={() => setIntento((numero) => numero + 1)}>
+                Reintentar
+              </button>
+            </div>
+          ) : misiones.length === 0 ? (
+            <p className="mensaje-estado">No hay misiones disponibles.</p>
+          ) : (
+            <div className="misiones">
+              {misiones.map((mision) => {
+                const lugar = lugares.find((elemento) => elemento.id === mision.lugarId);
+                const agentesRequeridos = mision.rolesRequeridos
+                  .map((rol) => heroes.find((heroe) => heroe.rol === rol))
+                  .filter((heroe): heroe is Heroe => heroe !== undefined && heroe.arte !== undefined);
+                const seleccionada = mision.id === misionActiva;
+                return (
+                  <article
+                    className={`tarjeta-mision${seleccionada ? " seleccionada" : ""}`}
+                    key={mision.id}
+                  >
+                    <div className="escena-mision">
+                      <div className="agentes-mision">
+                        {agentesRequeridos.map((heroe) => (
+                          <div
+                            className="agente-mision"
+                            key={heroe.id}
+                            role="img"
+                            aria-label={heroe.nombre}
+                            style={estiloRetrato(heroe, true)}
+                          />
+                        ))}
+                      </div>
+                      <span className="etiqueta-riesgo">
+                        {mision.riesgo && `Riesgo ${mision.riesgo}`}
+                      </span>
+                      {lugar && <span className="nombre-lugar">{lugar.nombre}</span>}
+                    </div>
+                    <div className="contenido-mision">
+                      <p className="numero-operacion">
+                        Operación {String(mision.id).padStart(2, "0")}
+                      </p>
+                      <h3>{mision.nombre}</h3>
+                      {mision.descripcion && <p className="descripcion-mision">{mision.descripcion}</p>}
+                      <dl className="datos-mision">
+                        <div>
+                          <dt>Créditos máx.</dt>
+                          <dd>{mision.presupuesto}</dd>
+                        </div>
+                        <div>
+                          <dt>Potencia mín.</dt>
+                          <dd>{mision.objetivo}</dd>
+                        </div>
+                      </dl>
+                      <div className="roles-mision">
+                        <span>Necesita</span>
+                        {mision.rolesRequeridos.map((rol) => (
+                          <span className="etiqueta-rol" key={rol}>{rol}</span>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="enlace-mision"
+                        aria-pressed={seleccionada}
+                        onClick={() => prepararMision(mision.id)}
+                      >
+                        {seleccionada ? "Misión seleccionada" : "Ver briefing y requisitos"}
+                        <span aria-hidden="true">↗</span>
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="seccion-catalogo" id="catalogo" aria-labelledby="catalogo-titulo">
+          <div className="encabezado-seccion encabezado-catalogo">
+            <div>
+              <p className="kicker">02 / El escuadrón</p>
+              <h2 id="catalogo-titulo">Agentes disponibles</h2>
+              {!cargando && !error && (
+                <p className="conteo-catalogo">{heroesFiltrados.length} de {heroes.length} agentes</p>
+              )}
+            </div>
+            <div className="filtros" aria-label="Filtros del catálogo">
+              <label>
+                Buscar por nombre
+                <input
+                  type="search"
+                  value={filtros.nombre}
+                  onChange={(event) =>
+                    setFiltros((actuales) => ({ ...actuales, nombre: event.target.value }))
+                  }
+                  placeholder="Buscar agente"
+                />
+              </label>
+              <label>
+                Rol
+                <select
+                  value={filtros.rol}
+                  onChange={(event) =>
+                    setFiltros((actuales) => ({ ...actuales, rol: event.target.value }))
+                  }
+                >
+                  <option value="">Todos los roles</option>
+                  {roles.map((rol) => <option key={rol} value={rol}>{rol}</option>)}
+                </select>
+              </label>
+            </div>
+          </div>
+
+          {misionSeleccionada && (
+            <p className="mision-activa">
+              Preparando misión: <strong>{misionSeleccionada.nombre}</strong>
+              <button type="button" onClick={() => setMisionActiva(null)}>Cambiar</button>
+            </p>
+          )}
+          {cargando ? (
+            <p className="mensaje-estado" role="status">Buscando héroes…</p>
+          ) : error ? (
+            <p className="mensaje-estado">El catálogo no está disponible hasta completar la carga.</p>
+          ) : heroesFiltrados.length === 0 ? (
+            <p className="mensaje-estado">No hay héroes que coincidan con esos filtros.</p>
+          ) : (
+            <div className="catalogo">
+              {heroesFiltrados.map((heroe) => {
+                const estaReclutado = idsEquipo.includes(heroe.id);
+                return (
+                  <article className="tarjeta-heroe" key={heroe.id}>
+                    {heroe.arte && (
+                      <div
+                        className="retrato"
+                        role="img"
+                        aria-label={heroe.nombre}
+                        style={estiloRetrato(heroe)}
+                      />
+                    )}
+                    <div className="ficha">
+                      <small>{heroe.rol}</small>
+                      <h3>{heroe.nombre}</h3>
+                      <p>{heroe.coste} créditos</p>
+                      <button
+                        type="button"
+                        aria-label={`${estaReclutado ? "Retirar" : "Reclutar"} ${heroe.nombre}`}
+                        disabled={!estaReclutado && idsEquipo.length >= 4}
+                        onClick={() => alternarReclutamiento(heroe)}
+                      >
+                        {estaReclutado ? "Retirar" : "Reclutar"}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <aside className="panel-equipo" id="equipo" aria-labelledby="equipo-titulo">
+          <div className="encabezado-equipo">
+            <div>
+              <p className="kicker">03 / Sala de mando</p>
+              <h2 id="equipo-titulo">Tu equipo</h2>
+            </div>
+            <p>{equipo.length} de 4 héroes</p>
+          </div>
+          {equipo.length === 0 ? (
+            <p className="equipo-vacio">Recluta héroes del catálogo para empezar a formar tu equipo.</p>
+          ) : (
+            <>
+              <ul>
+                {equipo.map((heroe) => (
+                  <li key={heroe.id}>
+                    <span>{heroe.nombre}</span>
                     <button
                       type="button"
-                      aria-label={`${estaReclutado ? "Retirar" : "Reclutar"} ${heroe.nombre}`}
-                      disabled={!estaReclutado && idsEquipo.length >= 4}
-                      onClick={() => alternarReclutamiento(heroe)}
+                      aria-label={`Retirar ${heroe.nombre}`}
+                      onClick={() => despachar({ tipo: "retirar", id: heroe.id })}
                     >
-                      {estaReclutado ? "Retirar" : "Reclutar"}
+                      Retirar
                     </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                  </li>
+                ))}
+              </ul>
+              <dl className="resumen-equipo">
+                <div><dt>Coste</dt><dd>{resumen.coste} créditos</dd></div>
+                <div><dt>Potencia media</dt><dd>{resumen.potencia}</dd></div>
+                <div><dt>Roles</dt><dd>{resumen.roles.join(", ")}</dd></div>
+              </dl>
+              <button type="button" className="boton-secundario" onClick={() => despachar({ tipo: "vaciar" })}>
+                Vaciar equipo
+              </button>
+            </>
+          )}
+        </aside>
+      </main>
 
-      <aside className="panel-equipo" aria-labelledby="equipo-titulo">
-        <div>
-          <h2 id="equipo-titulo">Tu equipo</h2>
-          <p>{equipo.length} de 4 héroes</p>
-        </div>
-        {equipo.length === 0 ? (
-          <p>Recluta héroes del catálogo para empezar a formar tu equipo.</p>
-        ) : (
-          <>
-            <ul>
-              {equipo.map((heroe) => (
-                <li key={heroe.id}>
-                  <span>{heroe.nombre}</span>
-                  <button
-                    type="button"
-                    aria-label={`Retirar ${heroe.nombre}`}
-                    onClick={() => despachar({ tipo: "retirar", id: heroe.id })}
-                  >
-                    Retirar
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <dl className="resumen-equipo">
-              <div><dt>Coste</dt><dd>{resumen.coste} créditos</dd></div>
-              <div><dt>Potencia media</dt><dd>{resumen.potencia}</dd></div>
-              <div><dt>Roles</dt><dd>{resumen.roles.join(", ")}</dd></div>
-            </dl>
-            <button type="button" className="boton-secundario" onClick={() => despachar({ tipo: "vaciar" })}>
-              Vaciar equipo
-            </button>
-          </>
-        )}
-      </aside>
-    </main>
+      <footer className="site-footer">
+        <span>NEXO</span>
+        <p>Distintos poderes. Un mismo propósito.</p>
+        <span>{heroes.length} agentes · {misiones.length} misiones</span>
+      </footer>
+    </>
   );
 }
